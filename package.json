@@ -1,0 +1,11 @@
+{
+  "name": "wowsql-mcp-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @wowsql/mcp-server-wowsql",
+    "start": "npm run start -w @wowsql/mcp-server-wowsql"
+  }
+}
