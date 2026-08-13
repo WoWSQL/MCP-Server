@@ -1,6 +1,6 @@
-/** Parsed from MCP server URL query string (Supabase-style). */
+/** Parsed from MCP server URL query string (wowsql-style). */
 
-export type FeatureGroup = "account" | "database" | "docs" | "storage";
+export type FeatureGroup = "account" | "database" | "docs";
 
 export interface McpUrlOptions {
   projectRef: string | null;
@@ -22,7 +22,7 @@ export function parseMcpQuery(searchParams: URLSearchParams): McpUrlOptions {
   const features = new Set<FeatureGroup>();
   if (raw) {
     for (const f of raw.split(",").map((s) => s.trim().toLowerCase())) {
-      if (f === "account" || f === "database" || f === "docs" || f === "storage") {
+      if (f === "account" || f === "database" || f === "docs") {
         features.add(f);
       }
     }
@@ -30,9 +30,6 @@ export function parseMcpQuery(searchParams: URLSearchParams): McpUrlOptions {
     for (const f of DEFAULT_FEATURES) {
       features.add(f);
     }
-  }
-  if (!features.has("storage")) {
-    /* optional */
   }
   return {
     projectRef: projectRef && projectRef.trim() ? projectRef.trim() : null,

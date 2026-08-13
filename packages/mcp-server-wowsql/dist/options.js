@@ -1,4 +1,4 @@
-/** Parsed from MCP server URL query string (Supabase-style). */
+/** Parsed from MCP server URL query string (wowsql-style). */
 const DEFAULT_FEATURES = [
     "account",
     "database",
@@ -11,7 +11,7 @@ export function parseMcpQuery(searchParams) {
     const features = new Set();
     if (raw) {
         for (const f of raw.split(",").map((s) => s.trim().toLowerCase())) {
-            if (f === "account" || f === "database" || f === "docs" || f === "storage") {
+            if (f === "account" || f === "database" || f === "docs") {
                 features.add(f);
             }
         }
@@ -20,9 +20,6 @@ export function parseMcpQuery(searchParams) {
         for (const f of DEFAULT_FEATURES) {
             features.add(f);
         }
-    }
-    if (!features.has("storage")) {
-        /* optional */
     }
     return {
         projectRef: projectRef && projectRef.trim() ? projectRef.trim() : null,

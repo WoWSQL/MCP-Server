@@ -2,7 +2,7 @@
   "name": "@wowsql/mcp-server-wowsql",
   "version": "0.1.0",
   "description": "WoWSQL Model Context Protocol server (HTTP + OAuth) — Cursor, Claude, AI SDK",
-  "license": "Apache-2.0",
+  "license": "Elastic-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -1,5 +1,5 @@
-/** Parsed from MCP server URL query string (Supabase-style). */
-export type FeatureGroup = "account" | "database" | "docs" | "storage";
+/** Parsed from MCP server URL query string (wowsql-style). */
+export type FeatureGroup = "account" | "database" | "docs";
 export interface McpUrlOptions {
     projectRef: string | null;
     readOnly: boolean;

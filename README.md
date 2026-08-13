@@ -1,6 +1,6 @@
 # WoWSQL MCP (Model Context Protocol)
 
-Supabase-style **HTTP MCP** with **OAuth 2.0 authorization code + PKCE** on the WoWSQL API.
+wowsql-style **HTTP MCP** with **OAuth 2.0 authorization code + PKCE** on the WoWSQL API.
 
 ## Packages
 
@@ -96,9 +96,12 @@ Dashboard consent UI: `/mcp/oauth` on the app (see `dashboard/app/mcp/oauth/page
 ## Deploy `mcp.wowsql.com`
 
 1. Run this Node service behind TLS (reverse proxy or platform of your choice).
-2. Set `WOWSQL_API_BASE` to your production API URL.
-3. Point DNS `mcp.wowsql.com` to the service; health check: `GET /health`.
-4. Ensure CORS and OAuth `redirect_uri` values include your MCP client callbacks (see `oauth_clients` seed + env).
+2. Set `WOWSQL_API_BASE` / `WOWSQL_OAUTH_ISSUER_URL` to **`https://api.wowsql.com`** (not `127.0.0.1:8000/8001`). Blue/green flips change the backend host port; the public hostname always follows the active slot via NPM.
+3. Set `MCP_PUBLIC_URL=https://mcp.wowsql.com`.
+4. Point DNS `mcp.wowsql.com` to the service; health check: `GET /health`.
+5. Ensure CORS and OAuth `redirect_uri` values include your MCP client callbacks (see `oauth_clients` seed + env).
+
+EC2 blue/green: `./deploy/ec2-blue-green.sh mcp` sets those env vars automatically.
 
 ## npm publish
 

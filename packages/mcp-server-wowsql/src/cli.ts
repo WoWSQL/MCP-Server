@@ -20,6 +20,8 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { parseMcpQuery } from "./options.js";
 import { createWowSqlMcpServer } from "./serverFactory.js";
 import { createWowSqlMcpTokenVerifier } from "./auth/verifyToken.js";
+import { emitMcpActivity, requestIp } from "./mcpActivityLogger.js";
+import type { WowSqlClientContext } from "./apiClient.js";
 
 /**
  * Node `fetch` to `http://localhost:PORT` often stalls on Windows (IPv6 ::1 vs server on IPv4).
@@ -360,12 +362,19 @@ app.get("/mcp", (_req, res) => {
 const verifier = createWowSqlMcpTokenVerifier(apiBase);
 
 async function mcpPostHandler(req: Request, res: Response): Promise<void> {
+  const startedAt = Date.now();
   const fullUrl = new URL(
     req.originalUrl || req.url || "/mcp",
     `http://${req.headers.host || "localhost"}`
   );
   const urlOpts = parseMcpQuery(fullUrl.searchParams);
   const authHeader = req.headers.authorization;
+  const scopedRef = urlOpts.projectRef;
+  const loggingCtx: WowSqlClientContext = {
+    apiBase,
+    authorization: authHeader,
+    projectSlug: scopedRef,
+  };
 
   const server = createWowSqlMcpServer(apiBase, urlOpts, () => authHeader);
 
@@ -375,12 +384,54 @@ async function mcpPostHandler(req: Request, res: Response): Promise<void> {
     });
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
+    void emitMcpActivity(loggingCtx, scopedRef, {
+      event_type: "http",
+      operation_name: "mcp_post",
+      request_id: req.header("x-request-id") || undefined,
+      method: req.method,
+      route: "/mcp",
+      status_code: res.statusCode,
+      success: res.statusCode < 400,
+      duration_ms: Date.now() - startedAt,
+      project_ref: scopedRef || undefined,
+      ip_address: requestIp(req),
+      user_agent: req.header("user-agent") || undefined,
+      payload: {
+        query: {
+          project_ref: urlOpts.projectRef,
+          read_only: urlOpts.readOnly,
+          features: Array.from(urlOpts.features),
+        },
+        body_size_bytes: Buffer.byteLength(JSON.stringify(req.body ?? {})),
+      },
+    });
     res.on("close", () => {
       transport.close();
       server.close();
     });
   } catch (error) {
     console.error("MCP error:", error);
+    void emitMcpActivity(loggingCtx, scopedRef, {
+      event_type: "http",
+      operation_name: "mcp_post",
+      request_id: req.header("x-request-id") || undefined,
+      method: req.method,
+      route: "/mcp",
+      status_code: 500,
+      success: false,
+      duration_ms: Date.now() - startedAt,
+      project_ref: scopedRef || undefined,
+      ip_address: requestIp(req),
+      user_agent: req.header("user-agent") || undefined,
+      error_message: error instanceof Error ? error.message : String(error),
+      payload: {
+        query: {
+          project_ref: urlOpts.projectRef,
+          read_only: urlOpts.readOnly,
+          features: Array.from(urlOpts.features),
+        },
+      },
+    });
     if (!res.headersSent) {
       res.status(500).json({
         jsonrpc: "2.0",

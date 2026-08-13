@@ -1,8 +1,8 @@
 /**
- * JSON-schema style tool definitions for AI SDK / typed MCP clients (Supabase-style).
+ * JSON-schema style tool definitions for AI SDK / typed MCP clients (wowsql-style).
  */
 export interface ToolSchemaOptions {
-    features?: Array<"account" | "database" | "docs" | "storage">;
+    features?: Array<"account" | "database" | "docs">;
     /** When true, omit account tools and project_id from inputs (project in MCP URL). */
     projectScoped?: boolean;
     readOnly?: boolean;

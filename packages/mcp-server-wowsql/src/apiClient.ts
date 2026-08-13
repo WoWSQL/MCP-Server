@@ -7,6 +7,24 @@ export interface WowSqlClientContext {
   projectSlug: string | null;
 }
 
+export interface McpActivityEventPayload {
+  event_type: "http" | "tool" | "oauth" | string;
+  request_id?: string;
+  method?: string;
+  route?: string;
+  tool_name?: string;
+  operation_name?: string;
+  status_code?: number;
+  success?: boolean;
+  duration_ms?: number;
+  error_message?: string;
+  project_ref?: string;
+  client_id?: string;
+  ip_address?: string;
+  user_agent?: string;
+  payload?: Record<string, unknown>;
+}
+
 export async function wowsqlFetch(
   ctx: WowSqlClientContext,
   path: string,
@@ -17,6 +35,10 @@ export async function wowsqlFetch(
   const headers = new Headers(init.headers);
   if (ctx.authorization) {
     headers.set("Authorization", ctx.authorization);
+    const token = ctx.authorization.replace(/^Bearer\s+/i, "");
+    if (token) {
+      headers.set("apikey", token);
+    }
   }
   if (ctx.projectSlug) {
     headers.set("X-Project-Slug", ctx.projectSlug);
@@ -74,16 +96,37 @@ export async function searchDocs(ctx: WowSqlClientContext, q: string): Promise<u
   return r.json();
 }
 
-export async function listBuckets(ctx: WowSqlClientContext, slug: string): Promise<unknown> {
-  const r = await wowsqlFetch(
-    ctx,
-    `${API_PREFIX}/storage/projects/${encodeURIComponent(slug)}/buckets`,
-    { method: "GET" }
-  );
+export async function getDocPage(ctx: WowSqlClientContext, sectionSlug: string, pageSlug: string): Promise<unknown> {
+  const path = `${API_PREFIX}/docs/by-slug/${encodeURIComponent(sectionSlug)}/${encodeURIComponent(pageSlug)}`;
+  const r = await wowsqlFetch(ctx, path, { method: "GET" });
   if (!r.ok) {
-    throw new Error(`list_buckets failed: ${r.status} ${await r.text()}`);
+    throw new Error(`get_doc failed: ${r.status} ${await r.text()}`);
   }
   return r.json();
+}
+
+export async function logMcpActivity(
+  ctx: WowSqlClientContext,
+  projectSlug: string,
+  payload: McpActivityEventPayload
+): Promise<void> {
+  try {
+    const r = await wowsqlFetch(
+      ctx,
+      `${API_PREFIX}/projects/${encodeURIComponent(projectSlug)}/mcp-activity/events`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    // Best-effort: non-OK responses are ignored so MCP traffic is never blocked.
+    if (!r.ok) {
+      return;
+    }
+  } catch {
+    // Network/auth failures must not break MCP tools or HTTP handlers.
+  }
 }
 
 /** Block obvious mutating SQL when read-only mode is on */

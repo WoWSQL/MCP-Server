@@ -1,6 +1,6 @@
 # @wowsql/mcp-server-wowsql
 
-HTTP MCP server for WoWSQL: **projects**, **SQL**, **docs search**, optional **storage** — with URL flags like Supabase (`project_ref`, `read_only`, `features`).
+HTTP MCP server for WoWSQL: **projects**, **SQL**, and **docs search** — with URL flags like wowsql (`project_ref`, `read_only`, `features`).
 
 ## Install
 

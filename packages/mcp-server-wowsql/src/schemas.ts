@@ -1,9 +1,9 @@
 /**
- * JSON-schema style tool definitions for AI SDK / typed MCP clients (Supabase-style).
+ * JSON-schema style tool definitions for AI SDK / typed MCP clients (wowsql-style).
  */
 
 export interface ToolSchemaOptions {
-  features?: Array<"account" | "database" | "docs" | "storage">;
+  features?: Array<"account" | "database" | "docs">;
   /** When true, omit account tools and project_id from inputs (project in MCP URL). */
   projectScoped?: boolean;
   readOnly?: boolean;
@@ -60,19 +60,6 @@ const allTools = {
       additionalProperties: false,
     },
   },
-  list_storage_buckets: {
-    description: "List storage buckets for a project.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        project_slug: {
-          type: "string",
-          description: "Project slug when MCP URL is not project-scoped",
-        },
-      },
-      additionalProperties: false,
-    },
-  },
 } as const;
 
 export function createToolSchemas(options: ToolSchemaOptions = {}): Record<string, unknown> {
@@ -100,9 +87,6 @@ export function createToolSchemas(options: ToolSchemaOptions = {}): Record<strin
   }
   if (want.has("docs")) {
     out.search_docs = allTools.search_docs;
-  }
-  if (want.has("storage")) {
-    out.list_storage_buckets = allTools.list_storage_buckets;
   }
   return out;
 }
